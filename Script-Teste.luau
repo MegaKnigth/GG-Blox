@@ -9,7 +9,6 @@ local UserInputService  = game:GetService("UserInputService")
 local VirtualUser       = game:GetService("VirtualUser")
 local HttpService       = game:GetService("HttpService")
 local TeleportService   = game:GetService("TeleportService")
-local Lighting          = game:GetService("Lighting")
 
 local plr = Players.LocalPlayer
 local Char, Humanoid, HRP
@@ -23,48 +22,17 @@ end
 if plr.Character then RefreshChar(plr.Character) end
 plr.CharacterAdded:Connect(RefreshChar)
 
-local Remotes = ReplicatedStorage:WaitForChild("Remotes", 15)
-if not Remotes then warn("[BF] Remotes nil") return end
+local Remotes = ReplicatedStorage:WaitForChild("Remotes", 20)
+if not Remotes then
+    warn("[BF] Remotes nao achado")
+    return
+end
 
-local Enemies = workspace:WaitForChild("Enemies", 15)
-local Modules = ReplicatedStorage:WaitForChild("Modules", 15)
-local NetFolder = Modules and Modules:WaitForChild("Net", 10)
+local Enemies = workspace:WaitForChild("Enemies", 20)
+local Modules = ReplicatedStorage:FindFirstChild("Modules")
+local NetFolder = Modules and Modules:FindFirstChild("Net")
 local RERegAtk = NetFolder and NetFolder:FindFirstChild("RE/RegisterAttack")
 local RERegHit = NetFolder and NetFolder:FindFirstChild("RE/RegisterHit")
-local NetSeed  = NetFolder and NetFolder:FindFirstChild("seed")
-
-local xorRemote, xorAttr
-task.spawn(function()
-    for _, fname in ipairs({"Util","Common","Remotes","Assets","FX"}) do
-        local f = ReplicatedStorage:FindFirstChild(fname)
-        if f then
-            for _, c in ipairs(f:GetChildren()) do
-                if c:IsA("RemoteEvent") and c:GetAttribute("Id") then
-                    xorRemote = c
-                    xorAttr = c:GetAttribute("Id")
-                end
-            end
-        end
-    end
-end)
-
-local combatFlag = false
-local SendHitsToServer = nil
-pcall(function()
-    if Modules and Modules:FindFirstChild("Flags") then
-        combatFlag = require(Modules.Flags).COMBAT_REMOTE_THREAD or false
-    end
-end)
-if getsenv then
-    task.spawn(function()
-        local ps = plr:WaitForChild("PlayerScripts", 10)
-        local ls = ps and ps:FindFirstChildOfClass("LocalScript")
-        if ls then
-            local ok, env = pcall(getsenv, ls)
-            if ok and env and env._G then SendHitsToServer = env._G.SendHitsToServer end
-        end
-    end)
-end
 
 local sea1 = game.PlaceId == 2753915549 or game.PlaceId == 85211729168715
 local sea2 = game.PlaceId == 4442272183 or game.PlaceId == 79091703265657
@@ -91,17 +59,15 @@ _G.AutoStats = false
 _G.AutoSnipeFruit = false
 _G.ESP_Players = false
 _G.ESP_Mobs = false
-_G.ESP_Chests = false
 _G.ESP_Fruits = false
 _G.AntiAFK = true
 _G.InfiniteJump = false
-_G.FPSBoost = false
-_G.StatsMap = {Melee=true, Defense=true, Sword=false, Gun=false, ["Demon Fruit"]=false}
+_G.StatsMap = {Melee = true, Defense = true, Sword = false, Gun = false, ["Demon Fruit"] = false}
 _G.StatChunk = 3
 _G.FindBoss = "The Gorilla King"
 _G.AutoBuso = true
-_G.KillAuraPlayers = false
 _G.WasOnFarm = false
+_B = true
 
 getgenv().TweenSpeedNear = 180
 getgenv().TweenSpeedFar = 150
@@ -110,12 +76,7 @@ getgenv().OnFarm = false
 local Mon, LevelQuest, NameQuest, NameMon
 local CFrameQuest, CFrameMon
 local PosMon = nil
-local _B = true
 local shouldTween = false
-
-local function AnyFarmActive()
-    return _G.Level or _G.AutoFarmNear or _G.FarmBoss or _G.AutoFarmChest or _G.AutoSnipeFruit
-end
 
 local function GetLevel()
     local d = plr:FindFirstChild("Data")
@@ -123,6 +84,11 @@ local function GetLevel()
     return (lv and lv.Value) or 1
 end
 
+local function AnyFarmActive()
+    return _G.Level or _G.AutoFarmNear or _G.FarmBoss or _G.AutoFarmChest or _G.AutoSnipeFruit
+end
+
+-- BodyClip
 task.spawn(function()
     while task.wait() do
         pcall(function()
@@ -132,7 +98,7 @@ task.spawn(function()
                     if not HRP:FindFirstChild("BodyClip") then
                         local bv = Instance.new("BodyVelocity")
                         bv.Name = "BodyClip"
-                        bv.MaxForce = Vector3.new(100000,100000,100000)
+                        bv.MaxForce = Vector3.new(100000, 100000, 100000)
                         bv.Velocity = Vector3.zero
                         bv.Parent = HRP
                     end
@@ -145,28 +111,22 @@ task.spawn(function()
     end
 end)
 
--- Part tween Banana-style
+-- Tween Part (Banana)
 local Part = Instance.new("Part")
-Part.Size = Vector3.new(1,1,1)
+Part.Size = Vector3.new(1, 1, 1)
 Part.Name = "Rip_Indra"
 Part.Anchored = true
 Part.CanCollide = false
 Part.CanTouch = false
 Part.Transparency = 1
 Part.Parent = workspace
-do
-    for _, p in ipairs(workspace:GetChildren()) do
-        if p.Name == "Rip_Indra" and p \~= Part then p:Destroy() end
-    end
+for _, p in ipairs(workspace:GetChildren()) do
+    if p.Name == "Rip_Indra" and p \~= Part then p:Destroy() end
 end
 
 task.spawn(function()
     while task.wait() do
-        if Part and Part.Parent == workspace and shouldTween then
-            getgenv().OnFarm = true
-        else
-            getgenv().OnFarm = false
-        end
+        getgenv().OnFarm = (Part and Part.Parent == workspace and shouldTween) and true or false
     end
 end)
 
@@ -190,15 +150,15 @@ task.spawn(function()
                     end
                 end
                 if plr.Character then
-                    for _, child in pairs(plr.Character:GetChildren()) do
-                        if child:IsA("BasePart") then child.CanCollide = false end
+                    for _, ch in pairs(plr.Character:GetChildren()) do
+                        if ch:IsA("BasePart") then ch.CanCollide = false end
                     end
                 end
             elseif _G.WasOnFarm then
                 _G.WasOnFarm = false
                 if plr.Character then
-                    for _, child in pairs(plr.Character:GetChildren()) do
-                        if child:IsA("BasePart") then child.CanCollide = true end
+                    for _, ch in pairs(plr.Character:GetChildren()) do
+                        if ch:IsA("BasePart") then ch.CanCollide = true end
                     end
                 end
             end
@@ -206,51 +166,45 @@ task.spawn(function()
     end
 end)
 
-_tp = function(p53)
-    local cFrame3
-    if typeof(p53) == "Vector3" then
-        cFrame3 = CFrame.new(p53)
-    elseif typeof(p53) == "CFrame" then
-        cFrame3 = p53
-    elseif p53 and typeof(p53) == "Instance" and p53.CFrame then
-        cFrame3 = p53.CFrame
+_tp = function(dest)
+    local cf
+    if typeof(dest) == "CFrame" then
+        cf = dest
+    elseif typeof(dest) == "Vector3" then
+        cf = CFrame.new(dest)
+    else
+        return
     end
-    if not cFrame3 then return end
     if not plr.Character or not plr.Character:FindFirstChild("HumanoidRootPart") then return end
-
-    local HumanoidRootPart = plr.Character.HumanoidRootPart
+    local hrp = plr.Character.HumanoidRootPart
     getgenv().OnFarm = false
-
-    local Magnitude = (cFrame3.Position - HumanoidRootPart.Position).Magnitude
-    if Magnitude < 1 then Magnitude = 1 end
-    local spd = Magnitude <= 15 and (getgenv().TweenSpeedNear or 180) or (getgenv().TweenSpeedFar or 150)
-    local tween = TweenService:Create(Part, TweenInfo.new(Magnitude / spd, Enum.EasingStyle.Linear), {
-        CFrame = CFrame.new(cFrame3.Position)
+    local mag = (cf.Position - hrp.Position).Magnitude
+    if mag < 1 then mag = 1 end
+    local spd = mag <= 15 and (getgenv().TweenSpeedNear or 180) or (getgenv().TweenSpeedFar or 150)
+    local tw = TweenService:Create(Part, TweenInfo.new(mag / spd, Enum.EasingStyle.Linear), {
+        CFrame = CFrame.new(cf.Position)
     })
-
     local hum = plr.Character:FindFirstChildOfClass("Humanoid")
     if hum and hum.Sit then
-        Part.CFrame = CFrame.new(Part.Position.X, cFrame3.Y, Part.Position.Z)
+        Part.CFrame = CFrame.new(Part.Position.X, cf.Y, Part.Position.Z)
     end
-
-    tween:Play()
+    tw:Play()
     task.spawn(function()
-        while tween.PlaybackState == Enum.PlaybackState.Playing do
+        while tw.PlaybackState == Enum.PlaybackState.Playing do
             if shouldTween then
                 task.wait(0.1)
             else
-                tween:Cancel()
+                tw:Cancel()
                 break
             end
         end
         getgenv().OnFarm = true
     end)
-    return tween
 end
 
-notween = function(p56)
-    if plr.Character and plr.Character:FindFirstChild("HumanoidRootPart") and typeof(p56) == "CFrame" then
-        plr.Character.HumanoidRootPart.CFrame = p56
+notween = function(cf)
+    if typeof(cf) == "CFrame" and plr.Character and plr.Character:FindFirstChild("HumanoidRootPart") then
+        plr.Character.HumanoidRootPart.CFrame = cf
     end
 end
 
@@ -277,7 +231,7 @@ BringEnemy = function(mainMob)
     pcall(function()
         if sethiddenproperty then sethiddenproperty(plr, "SimulationRadius", math.huge) end
         local pivot = PosMon
-        local mainName = mainMob and mainMob.Name or nil
+        local mainName = mainMob and mainMob.Name
         for _, child in ipairs(Enemies:GetChildren()) do
             if not mainName or child.Name == mainName then
                 local hum = child:FindFirstChildOfClass("Humanoid")
@@ -286,7 +240,7 @@ BringEnemy = function(mainMob)
                     if not hrp:FindFirstChild("BodyVelocity") then
                         local bv = Instance.new("BodyVelocity")
                         bv.Name = "BodyVelocity"
-                        bv.MaxForce = Vector3.new(1e9,1e9,1e9)
+                        bv.MaxForce = Vector3.new(1e9, 1e9, 1e9)
                         bv.Velocity = Vector3.zero
                         bv.Parent = hrp
                     end
@@ -312,8 +266,8 @@ local function Kill(mob, flag)
     BringEnemy(mob)
     EquipWeapon(_G.SelectWeapon)
     local tool = Char and Char:FindFirstChildOfClass("Tool")
-    local toolTip = tool and tool.ToolTip or ""
-    if toolTip == "Blox Fruit" then
+    local tip = tool and tool.ToolTip or ""
+    if tip == "Blox Fruit" then
         _tp(mhrp.CFrame * CFrame.new(0, 30, 0))
     else
         _tp(mhrp.CFrame * CFrame.new(0, _G.FarmDistance or 25, 0))
@@ -323,19 +277,23 @@ end
 local function GetNearbyTargets(radius)
     if not Char then return {} end
     local pos = Char:GetPivot().Position
-    local targets = {}
+    local out = {}
     for _, child in ipairs(Enemies:GetChildren()) do
         local hum = child:FindFirstChild("Humanoid")
         local hrp = child:FindFirstChild("HumanoidRootPart")
         if hum and hrp and hum.Health > 0 and not child:GetAttribute("IsBoat")
-           and (hrp.Position - pos).Magnitude <= (radius or 60) then
-            table.insert(targets, child)
+            and (hrp.Position - pos).Magnitude <= (radius or 60) then
+            table.insert(out, child)
         end
     end
-    return targets
+    return out
 end
 
-local function GetTargetParts(targets)
+local function ExecuteFastAttack()
+    if not RERegAtk or not RERegHit then return end
+    if not Char or not Char:FindFirstChildOfClass("Tool") then return end
+    local targets = GetNearbyTargets(60)
+    if #targets == 0 then return end
     local parts, mainPt = {}, nil
     local limbs = {"RightLowerArm","RightUpperArm","LeftLowerArm","LeftUpperArm","RightHand","LeftHand"}
     for _, mob in ipairs(targets) do
@@ -345,44 +303,15 @@ local function GetTargetParts(targets)
             if not mainPt then mainPt = part end
         end
     end
-    return parts, mainPt
-end
-
-local function ExecuteFastAttack()
-    if not RERegAtk or not RERegHit then return end
-    if not Char or not Char:FindFirstChildOfClass("Tool") then return end
-    local targets = GetNearbyTargets(60)
-    if #targets == 0 then return end
-    local parts, mainPt = GetTargetParts(targets)
     if not mainPt then return end
     pcall(function() RERegAtk:FireServer(2e-9) end)
-    pcall(function()
-        if combatFlag and SendHitsToServer then
-            SendHitsToServer(mainPt, parts)
-        else
-            RERegHit:FireServer(mainPt, parts)
-        end
-    end)
+    pcall(function() RERegHit:FireServer(mainPt, parts) end)
 end
 
 task.spawn(function()
     while task.wait(0.03) do
         if _G.Seriality then pcall(ExecuteFastAttack) end
     end
-end)
-
-RunService.Heartbeat:Connect(function()
-    pcall(function()
-        if not _G.Seriality then return end
-        local tool = Char and Char:FindFirstChildOfClass("Tool")
-        if tool and tool.ToolTip == "Blox Fruit" then
-            local lcr = tool:FindFirstChild("LeftClickRemote")
-            if lcr then
-                lcr:FireServer(Vector3.new(0.01, -500, 0.01), 1, true)
-                lcr:FireServer(false)
-            end
-        end
-    end)
 end)
 
 local function HasQuestVisible()
@@ -454,8 +383,7 @@ task.spawn(function()
                 end
                 if not HasCorrectQuest(NameMon) then
                     _G.Seriality = false
-                    local d = (HRP.Position - CFrameQuest.Position).Magnitude
-                    if d > 15 then
+                    if (HRP.Position - CFrameQuest.Position).Magnitude > 15 then
                         _tp(CFrameQuest)
                     else
                         StartQuestWait(NameQuest, LevelQuest, NameMon)
@@ -483,7 +411,7 @@ task.spawn(function()
                 end
             end)
         else
-            _G.Seriality = false
+            if not AnyFarmActive() then _G.Seriality = false end
         end
     end
 end)
@@ -499,7 +427,7 @@ task.spawn(function()
                         while hum.Health > 0 and _G.AutoFarmNear do
                             task.wait()
                             Kill(child, true)
-                            if HRP and hrp then
+                            if HRP and hrp.Parent then
                                 _G.Seriality = (HRP.Position - hrp.Position).Magnitude <= 70
                             end
                         end
@@ -507,8 +435,6 @@ task.spawn(function()
                     end
                 end
             end)
-        else
-            -- idle
         end
     end
 end)
@@ -520,14 +446,12 @@ local BossData = {
         {Name="Yeti", CF=CFrame.new(1218.8,138,-1488.03)},
         {Name="Vice Admiral", CF=CFrame.new(-5006.55,88,4353.16)},
         {Name="Warden", CF=CFrame.new(5278.05,2.15,944.1)},
-        {Name="Chief Warden", CF=CFrame.new(5206.93,1,814.98)},
         {Name="Swan", CF=CFrame.new(5325.1,7.04,719.57)},
         {Name="Magma Admiral", CF=CFrame.new(-5765.9,82.92,8718.3)},
     },
     [2] = {
         {Name="Diamond", CF=CFrame.new(-1576,198,-266)},
         {Name="Jeremy", CF=CFrame.new(2292,448,715)},
-        {Name="Fajita", CF=CFrame.new(-2153,92,-6765)},
         {Name="Don Swan", CF=CFrame.new(2285,15,905)},
         {Name="Darkbeard", CF=CFrame.new(3677,63,-3145)},
     },
@@ -648,6 +572,12 @@ task.spawn(function()
 end)
 
 local espCache = {}
+local function ClearESP()
+    for obj, parts in pairs(espCache) do
+        for _, v in pairs(parts) do pcall(function() v:Destroy() end) end
+        espCache[obj] = nil
+    end
+end
 local function CreateESP(obj, label, color)
     if espCache[obj] then return end
     pcall(function()
@@ -673,12 +603,6 @@ local function CreateESP(obj, label, color)
         espCache[obj] = {hl, bb}
     end)
 end
-local function ClearESP()
-    for obj, parts in pairs(espCache) do
-        for _, v in pairs(parts) do pcall(function() v:Destroy() end) end
-        espCache[obj] = nil
-    end
-end
 
 task.spawn(function()
     while task.wait(1) do
@@ -694,21 +618,15 @@ task.spawn(function()
             if _G.ESP_Mobs then
                 for _, mob in ipairs(Enemies:GetChildren()) do
                     local mh = mob:FindFirstChildOfClass("Humanoid")
-                    if mh and mh.Health > 0 then
-                        CreateESP(mob, mob.Name, Color3.fromRGB(255,120,50))
-                    end
+                    if mh and mh.Health > 0 then CreateESP(mob, mob.Name, Color3.fromRGB(255,120,50)) end
                 end
             end
             if _G.ESP_Fruits then
                 for _, obj in ipairs(workspace:GetChildren()) do
-                    if string.find(obj.Name, "Fruit") then
-                        CreateESP(obj, obj.Name, Color3.fromRGB(220,80,255))
-                    end
+                    if string.find(obj.Name, "Fruit") then CreateESP(obj, obj.Name, Color3.fromRGB(220,80,255)) end
                 end
             end
-            if not (_G.ESP_Players or _G.ESP_Mobs or _G.ESP_Chests or _G.ESP_Fruits) then
-                ClearESP()
-            end
+            if not (_G.ESP_Players or _G.ESP_Mobs or _G.ESP_Fruits) then ClearESP() end
         end)
     end
 end)
@@ -727,27 +645,66 @@ plr.Idled:Connect(function()
     end
 end)
 
--- GG-UI safe load
-local GGUI
-do
-    local okFetch, src = pcall(function()
-        return game:HttpGet("https://raw.githubusercontent.com/MegaKnigth/GG-Blox/refs/heads/main/GG-Ui.luau")
+-- ════════════════════════════════════════
+--  GG-UI — load a prova de Delta
+-- ════════════════════════════════════════
+local function HttpGetSafe(url)
+    local ok, res = pcall(function()
+        return game:HttpGet(url)
     end)
-    if not okFetch or type(src) \~= "string" or #src < 100 then
-        warn("[BF] HttpGet GG-UI falhou:", okFetch, type(src))
-        return
+    if ok and type(res) == "string" and #res > 500 then
+        return res
     end
-    local okLoad, fn = pcall(function() return loadstring(src) end)
-    if not okLoad or type(fn) \~= "function" then
-        warn("[BF] loadstring GG-UI falhou:", okLoad, fn)
-        return
+    return nil
+end
+
+local function LoadGGUI()
+    local urls = {
+        "https://raw.githubusercontent.com/MegaKnigth/GG-Blox/main/GG-Ui.luau",
+        "https://raw.githubusercontent.com/MegaKnigth/GG-Blox/refs/heads/main/GG-Ui.luau",
+    }
+    local src
+    for _, url in ipairs(urls) do
+        src = HttpGetSafe(url)
+        if src then break end
     end
-    local okRun, lib = pcall(fn)
-    if not okRun or type(lib) \~= "table" or type(lib.MakeWindow) \~= "function" then
-        warn("[BF] GG-UI run falhou:", okRun, lib)
-        return
+    if not src then
+        warn("[BF] HttpGet GG-UI falhou nas 2 URLs")
+        return nil
     end
-    GGUI = lib
+
+    local loader = loadstring or load
+    if type(loader) \~= "function" then
+        warn("[BF] loadstring/load nao existe nesse executor")
+        return nil
+    end
+
+    local ok, fnOrErr = pcall(loader, src)
+    if not ok then
+        warn("[BF] loadstring erro:", fnOrErr)
+        return nil
+    end
+    if type(fnOrErr) \~= "function" then
+        warn("[BF] loadstring nao retornou function:", typeof(fnOrErr))
+        return nil
+    end
+
+    local ok2, lib = pcall(fnOrErr)
+    if not ok2 then
+        warn("[BF] GG-UI runtime erro:", lib)
+        return nil
+    end
+    if type(lib) \~= "table" or type(lib.MakeWindow) \~= "function" then
+        warn("[BF] GG-UI invalida:", type(lib))
+        return nil
+    end
+    return lib
+end
+
+local GGUI = LoadGGUI()
+if not GGUI then
+    warn("[BF] parando — UI nao carregou")
+    return
 end
 
 local Win = GGUI:MakeWindow({
@@ -788,7 +745,7 @@ local tStats = Win:MakeTab({Title = "Stats"})
 tStats:AddToggle({Title = "Auto Stats", Default = false, Callback = function(v) _G.AutoStats = v end})
 tStats:AddSlider({Title = "Pontos por Rodada", Min = 1, Max = 10, Default = 3, Increment = 1,
     Callback = function(v) if v then _G.StatChunk = v end end})
-for _, stat in ipairs({"Melee","Defense","Sword","Gun","Demon Fruit"}) do
+for _, stat in ipairs({"Melee", "Defense", "Sword", "Gun", "Demon Fruit"}) do
     tStats:AddToggle({Title = stat, Default = _G.StatsMap[stat] == true,
         Callback = function(v) _G.StatsMap[stat] = v end})
 end
@@ -865,6 +822,6 @@ tCfg:AddButton({Title = "Desligar Tudo", Callback = function()
 end})
 
 pcall(function()
-    Win:Notify({Title = "BF Script", Content = "Sea " .. tostring(CurrentSea) .. " OK", Duration = 4})
+    Win:Notify({Title = "BF Script", Content = "Sea " .. tostring(CurrentSea) .. " | GG-UI OK", Duration = 4})
 end)
-print("[BF Script] Sea " .. tostring(CurrentSea) .. " loaded")
+print("[BF Script] Sea " .. tostring(CurrentSea) .. " | UI loaded")
