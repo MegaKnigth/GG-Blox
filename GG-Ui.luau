@@ -17,6 +17,7 @@ Minimizer.__index = Minimizer
 local REPO = "https://raw.githubusercontent.com/MegaKnigth/GG-Blox/main/assets/"
 local TOPBAR_H = 28
 local DEFAULT_W, DEFAULT_H = 620, 420
+local NOTIFY_MIN_TOM = 40 -- opacidade mínima (%) da camada nas notificações, para o texto ficar legível
 
 local LIMITS = {
 	W = { 430, 1000 },
@@ -521,7 +522,12 @@ local function paintTab(win, tab, instant)
 	local on = (win.Selected == tab)
 	local bgc = on and T("ElementHold") or T("Element")
 	local tr = on and 0.1 or 0.4
-	local isz = on and UDim2.fromOffset(4, 13) or UDim2.fromOffset(4, 4)
+	local isz
+	if win.TabLayout == "Horizontal" then
+		isz = on and UDim2.fromOffset(16, 3) or UDim2.fromOffset(4, 3)
+	else
+		isz = on and UDim2.fromOffset(4, 13) or UDim2.fromOffset(4, 4)
+	end
 	local itr = on and 0 or 1
 	if instant then
 		tab.Button.BackgroundColor3 = bgc
@@ -551,6 +557,7 @@ function GGUI:MakeWindow(cfg)
 	win.SquareAlways = false
 	win.Keybind = nil
 	win.OnClose = cfg.OnClose
+	win.TabLayout = (cfg.TabLayout == "Horizontal") and "Horizontal" or "Vertical"
 
 	GGUI:_loadSettings(win)
 	GGUI:_refreshTheme()
@@ -677,6 +684,9 @@ function GGUI:MakeWindow(cfg)
 		win:MinimizeButton()
 	end)
 	win.MinBtn = { Vert = barV }
+	minBtn.Activated:Connect(function()
+		win:MinimizeButton()
+	end)
 	closeBtn.Activated:Connect(function()
 		win:_requestClose()
 	end)
@@ -691,7 +701,13 @@ function GGUI:MakeWindow(cfg)
 		CanvasSize = UDim2.new(),
 		AutomaticCanvasSize = Enum.AutomaticSize.Y,
 	}, win.Main)
-	new("UIListLayout", { Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder }, win.Sidebar)
+	local sideList = new("UIListLayout", { Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder }, win.Sidebar)
+	if win.TabLayout == "Horizontal" then
+		sideList.FillDirection = Enum.FillDirection.Horizontal
+		win.Sidebar.AutomaticCanvasSize = Enum.AutomaticSize.X
+		win.Sidebar.ScrollingDirection = Enum.ScrollingDirection.X
+		win.Sidebar.ScrollBarThickness = 0
+	end
 	win.Content = new("Frame", {
 		Name = "Conteudo",
 		BackgroundTransparency = 1,
@@ -775,12 +791,23 @@ end
 -- ===== WINDOW: LAYOUT E JANELA =====
 function Window:_layout()
 	local tw = GGUI.State.TabsW
-	self.Sidebar.Position = UDim2.fromOffset(8, TOPBAR_H + 8)
-	self.Sidebar.Size = UDim2.new(0, tw - 16, 1, -(TOPBAR_H + 16))
-	self.Content.Position = UDim2.fromOffset(tw + 4, TOPBAR_H + 8)
-	self.Content.Size = UDim2.new(1, -(tw + 12), 1, -(TOPBAR_H + 16))
-	self.Divider.Position = UDim2.fromOffset(tw - 2, TOPBAR_H + 8)
-	self.Divider.Size = UDim2.new(0, 4, 1, -(TOPBAR_H + 16))
+	if self.TabLayout == "Horizontal" then
+		local top = TOPBAR_H + 6
+		local barH = 36
+		self.Sidebar.Position = UDim2.fromOffset(8, top)
+		self.Sidebar.Size = UDim2.new(1, -16, 0, barH)
+		self.Content.Position = UDim2.fromOffset(8, top + barH + 6)
+		self.Content.Size = UDim2.new(1, -16, 1, -(top + barH + 14))
+		self.Divider.Position = UDim2.fromOffset(0, 0)
+		self.Divider.Size = UDim2.fromOffset(0, 0)
+	else
+		self.Sidebar.Position = UDim2.fromOffset(8, TOPBAR_H + 8)
+		self.Sidebar.Size = UDim2.new(0, tw - 16, 1, -(TOPBAR_H + 16))
+		self.Content.Position = UDim2.fromOffset(tw + 4, TOPBAR_H + 8)
+		self.Content.Size = UDim2.new(1, -(tw + 12), 1, -(TOPBAR_H + 16))
+		self.Divider.Position = UDim2.fromOffset(tw - 2, TOPBAR_H + 8)
+		self.Divider.Size = UDim2.new(0, 4, 1, -(TOPBAR_H + 16))
+	end
 	self.Grip.Position = UDim2.new(1, -2, 1, -2)
 end
 
@@ -790,36 +817,34 @@ function Window:_syncSquare()
 	end
 end
 
--- Esconde a janela e mostra o quadrado (também usado pelo atalho)
+-- Mostra/esconde a janela (ícone flutuante e atalho). Mantém o modo barra como estava.
 function Window:Minimize()
 	self.Minimized = not self.Minimized
 	self.Main.Visible = not self.Minimized
-	self.Shrunk = false
-	self.Main.Size = UDim2.fromOffset(GGUI.State.W, GGUI.State.H)
 	self:_syncSquare()
 end
 
--- Versão da Gold: encolhe a janela até a barra superior
+-- Botão – / +: encolhe a janela até a barra do título e restaura
 function Window:MinimizeButton()
 	local collapsed = not self.Shrunk
 	self.Shrunk = collapsed
+	self._shrinkToken = (self._shrinkToken or 0) + 1
+	local token = self._shrinkToken
 	local inner = { self.Sidebar, self.Content, self.Divider, self.Grip }
 	if collapsed then
 		tween(self.Main, { Size = UDim2.fromOffset(GGUI.State.W, TOPBAR_H) }, TIME.Minimize)
 		task.delay(TIME.Minimize, function()
-			if self.Shrunk then
+			if self.Shrunk and self._shrinkToken == token then
 				for _, o in ipairs(inner) do
 					o.Visible = false
 				end
 			end
 		end)
 	else
+		for _, o in ipairs(inner) do
+			o.Visible = true
+		end
 		tween(self.Main, { Size = UDim2.fromOffset(GGUI.State.W, GGUI.State.H) }, TIME.Minimize)
-		task.delay(TIME.Minimize, function()
-			for _, o in ipairs(inner) do
-				o.Visible = true
-			end
-		end)
 	end
 	if self.MinBtn then
 		self.MinBtn.Vert.Visible = collapsed
@@ -1069,6 +1094,25 @@ function Window:Notify(cfg)
 		BackgroundTransparency = 0.05,
 	}, wrap), "BackgroundColor3", "Background")
 	corner(card, 8)
+
+	-- mesma imagem e camada colorida do painel (a opacidade tem um mínimo para o texto ficar legível)
+	if self.BgImage and self.BgImage.Visible and self.BgImage.Image ~= "" then
+		local nbg = new("ImageLabel", {
+			Size = UDim2.fromScale(1, 1),
+			BackgroundTransparency = 1,
+			Image = self.BgImage.Image,
+			ScaleType = Enum.ScaleType.Crop,
+			ZIndex = 0,
+		}, card)
+		corner(nbg, 8)
+		local ntom = new("Frame", {
+			Size = UDim2.fromScale(1, 1),
+			BackgroundColor3 = findColor(GGUI.State.TomName) or Color3.new(0, 0, 0),
+			BackgroundTransparency = 1 - math.max(GGUI.State.Opacity, NOTIFY_MIN_TOM) / 100,
+			ZIndex = 0,
+		}, nbg)
+		corner(ntom, 8)
+	end
 
 	local textX = 12
 	if icon then
@@ -1326,18 +1370,26 @@ end
 function Window:_newTab(name, isLast)
 	local tab = setmetatable({ Window = self, Name = name, Order = 0, IsLast = isLast }, Tab)
 
+	local horizontal = (self.TabLayout == "Horizontal")
+	local btnSize = UDim2.new(1, 0, 0, 36)
+	if horizontal then
+		local tsz = game:GetService("TextService"):GetTextSize(
+			tostring(name), 13, Enum.Font.GothamMedium, Vector2.new(1000, 36))
+		btnSize = UDim2.fromOffset(tsz.X + 32, 36)
+	end
+
 	local btn = new("Frame", {
 		Name = "Aba_" .. tostring(name),
-		Size = UDim2.new(1, 0, 0, 36),
+		Size = btnSize,
 		LayoutOrder = isLast and 100000 or (#self.TabList + 1),
 	}, self.Sidebar)
 	corner(btn, 6)
 
 	local ind = new("Frame", {
 		Name = "Indicador",
-		Size = UDim2.fromOffset(4, 4),
-		Position = UDim2.new(0, 4, 0.5, 0),
-		AnchorPoint = Vector2.new(0, 0.5),
+		Size = horizontal and UDim2.fromOffset(4, 3) or UDim2.fromOffset(4, 4),
+		Position = horizontal and UDim2.new(0.5, 0, 1, -5) or UDim2.new(0, 4, 0.5, 0),
+		AnchorPoint = horizontal and Vector2.new(0.5, 1) or Vector2.new(0, 0.5),
 		BorderSizePixel = 0,
 		BackgroundTransparency = 1,
 	}, btn)
@@ -1345,10 +1397,11 @@ function Window:_newTab(name, isLast)
 	corner(ind, 2)
 
 	label(btn, {
-		Position = UDim2.fromOffset(14, 0),
-		Size = UDim2.new(1, -22, 1, 0),
+		Position = horizontal and UDim2.fromOffset(0, 0) or UDim2.fromOffset(14, 0),
+		Size = horizontal and UDim2.fromScale(1, 1) or UDim2.new(1, -22, 1, 0),
 		Text = tostring(name),
 		TextSize = 13,
+		TextXAlignment = horizontal and Enum.TextXAlignment.Center or Enum.TextXAlignment.Left,
 	}, "Text")
 
 	local hit = new("TextButton", {
@@ -1802,6 +1855,143 @@ function Tab:AddToggle(cfg)
 	return obj
 end
 
+function Tab:AddCheckbox(cfg)
+	cfg = cfg or {}
+	local name = cfg.Name or cfg.Title or cfg[1] or "Checkbox"
+	local default = cfg.Default
+	if default == nil then
+		default = cfg[2]
+	end
+	local cb = cfg.Callback or cfg[3]
+	local flag = cfg.Flag or cfg[4]
+	local desc = cfg.Description or cfg.Desc
+	local circle = (cfg.Shape == "Circle")
+	local left = (cfg.Side == "Left")
+	local win = self.Window
+
+	local value = (default == true)
+	if flag and win.Flags[flag] ~= nil then
+		-- mesmo formato do toggle: 0 = marcado, 1 = desmarcado
+		local fv = win.Flags[flag]
+		value = (fv == 0) or (fv == true)
+	end
+
+	local f = self:_row(desc and 49 or 42)
+	local t, d = rowTitles(f, name, desc, 52)
+	if left then
+		t.Position = UDim2.new(0, 44, t.Position.Y.Scale, t.Position.Y.Offset)
+		t.Size = UDim2.new(1, -54, t.Size.Y.Scale, t.Size.Y.Offset)
+		if d then
+			d.Position = UDim2.new(0, 44, d.Position.Y.Scale, d.Position.Y.Offset)
+			d.Size = UDim2.new(1, -54, d.Size.Y.Scale, d.Size.Y.Offset)
+		end
+	end
+
+	local box = new("Frame", {
+		Size = UDim2.fromOffset(20, 20),
+		AnchorPoint = left and Vector2.new(0, 0.5) or Vector2.new(1, 0.5),
+		Position = left and UDim2.new(0, 12, 0.5, 0) or UDim2.new(1, -12, 0.5, 0),
+		BorderSizePixel = 0,
+	}, f)
+	corner(box, circle and 10 or 5)
+	local stroke = new("UIStroke", { Thickness = 1.5 }, box)
+
+	-- marca: quadrado usa o ícone "check"; bola usa um ponto no centro
+	local mark = nil
+	if circle then
+		mark = reg(new("Frame", {
+			Size = UDim2.fromOffset(8, 8),
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			BorderSizePixel = 0,
+			BackgroundTransparency = 1,
+		}, box), "BackgroundColor3", "Icons")
+		corner(mark, 4)
+	else
+		mark = GGUI:IconImage(box, "check", 14)
+		if mark then
+			reg(mark, "ImageColor3", "Icons")
+			mark.AnchorPoint = Vector2.new(0.5, 0.5)
+			mark.Position = UDim2.fromScale(0.5, 0.5)
+			mark.ImageTransparency = 1
+		end
+	end
+
+	local obj = newComp(self, f, t, d)
+	obj._cbs = cb and { cb } or {}
+
+	local function paintBox(anim)
+		local bg = value and T("Primary") or T("Stroke")
+		local bgT = value and 0 or 0.6
+		local st = value and T("Primary") or T("TextDark")
+		local mk = value and 0 or 1
+		if anim then
+			tween(box, { BackgroundColor3 = bg, BackgroundTransparency = bgT }, TIME.Fast)
+			tween(stroke, { Color = st }, TIME.Fast)
+			if mark then
+				tween(mark, circle and { BackgroundTransparency = mk } or { ImageTransparency = mk }, TIME.Fast)
+			end
+		else
+			box.BackgroundColor3 = bg
+			box.BackgroundTransparency = bgT
+			stroke.Color = st
+			if mark then
+				if circle then
+					mark.BackgroundTransparency = mk
+				else
+					mark.ImageTransparency = mk
+				end
+			end
+		end
+	end
+	regFn(function()
+		paintBox(false)
+	end)
+
+	local function set(v, emit, anim)
+		value = v and true or false
+		paintBox(anim)
+		if flag then
+			win.Flags[flag] = value and 0 or 1
+			if emit then
+				win:_save()
+			end
+		end
+		if emit then
+			obj:_emit(value)
+		end
+	end
+
+	if flag then
+		win.Flags[flag] = value and 0 or 1
+	end
+
+	local hit = new("TextButton", {
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		Text = "",
+		AutoButtonColor = false,
+	}, f)
+	hoverable(hit, f)
+	hit.Activated:Connect(function()
+		set(not value, true, true)
+	end)
+
+	function obj:Set(v)
+		set(v, true, true)
+	end
+	function obj:Get()
+		return value
+	end
+
+	if cb then
+		obj:_emit(value)
+	end
+	return obj
+end
+Tab.AddCheckBox = Tab.AddCheckbox
+Tab.AddCheck = Tab.AddCheckbox
+
 function Tab:AddButton(cfg)
 	cfg = cfg or {}
 	local name = cfg.Name or cfg.Title or cfg[1] or "Botao"
@@ -2173,10 +2363,17 @@ function Tab:AddDropdown(cfg)
 	local function place()
 		local sc = win.Scale.Scale
 		bscale.Scale = sc
-		local visibleOptions = math.min(#order, 5)
-		local h = 26 + (visibleOptions * 30) + (visibleOptions * 3) + 12
-		body.Position = UDim2.fromOffset(head.AbsolutePosition.X, head.AbsolutePosition.Y + head.AbsoluteSize.Y + 4)
-		body.Size = UDim2.fromOffset(head.AbsoluteSize.X / sc, h / sc)
+		local h = math.min(#order * 33 + 40, 205)
+		local headW = head.AbsoluteSize.X
+		local w = math.min(math.max(headW * 0.3, 140), headW)
+		local x = head.AbsolutePosition.X + headW - w
+		local y = head.AbsolutePosition.Y + head.AbsoluteSize.Y + 4
+		local screenH = win.Screen.AbsoluteSize.Y
+		if y + h > screenH - 8 then
+			y = math.max(8, head.AbsolutePosition.Y - h - 4)
+		end
+		body.Position = UDim2.fromOffset(x, y)
+		body.Size = UDim2.fromOffset(w / sc, h / sc)
 	end
 
 	local function setOpen(v)
@@ -2219,6 +2416,7 @@ function Tab:AddDropdown(cfg)
 			TextSize = 12,
 			LayoutOrder = #order + 1,
 			ZIndex = 61,
+			TextTruncate = Enum.TextTruncate.AtEnd,
 		}, body), "BackgroundColor3", "Stroke")
 		reg(b, "TextColor3", "Text")
 		corner(b, 4)
