@@ -494,7 +494,7 @@ end)
 -- INTERFACE (GG UI)
 -- ══════════════════════════════════════════
 local Janela = GGUI_LIB:MakeWindow({
-    Title = "GG Completo", SubTitle = "Sea "..CurrentSea.." | Lv."..ObterNivel(), ScriptFolder = "GG_Completo"
+    Title = "Galaxy Impact", SubTitle = "Sea "..CurrentSea.." | Lv."..ObterNivel(), ScriptFolder = "Galaxy_Impact"
 })
 local AbaFarm = Janela:MakeTab({Title="Farm"})
 AbaFarm:AddToggle({Name="Auto Farm", Default=false, Callback=function(v) Config.AutoFarm=v; if not v then PararTween(); AncorarVoo(false) end end})
@@ -525,4 +525,4 @@ AbaTP:AddDropdown({Name="Ilha", Options=nomes, Callback=function(v) escolhido=v 
 AbaTP:AddButton({Name="Ir para Ilha", Callback=function() if Waypoints[escolhido] then IrParaIlha(Waypoints[escolhido]) end end})
 AbaTP:AddButton({Name="Parar Voo", Callback=function() PararTween(); AncorarVoo(false) end})
 
-Janela:Notify({Title="GG Completo", Content="Carregado. Use Auto Farm para começar.", Duration=4})
+Janela:Notify({Title="Galaxy Impact", Content="Carregado. Use Auto Farm para começar.", Duration=4})

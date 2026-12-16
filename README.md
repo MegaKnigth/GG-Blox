@@ -12,14 +12,14 @@ Scripts Luau. A biblioteca de interface **GG UI** não está mais neste reposit�
 
 | Arquivo | Descrição |
 |---|---|
-| `GG-Completo.luau` | **script unificado e estável (use este)** |
+| `Galaxy Impact.luau` | **script unificado e estável (use este)** |
 | `GG-Blox.luau` | script principal antigo (com blocos duplicados) |
 | `NET.lua` | lógica de rede / servidor |
 | `Quoc.lua` | lógica de combate/missões |
 | `Script-Teste.luau` | teste de integração com a UI |
 | `BANANA.lua`, `Gold-Ui.luau`, `REDZ.lua` | scripts legados / referência |
 
-## GG-Completo.luau
+## Galaxy Impact.luau
 
 Script único que substitui os anteriores. Corrige os quatro problemas relatados:
 
