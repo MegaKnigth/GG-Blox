@@ -660,8 +660,8 @@ end
 
 local function LoadGGUI()
     local urls = {
-        "https://raw.githubusercontent.com/MegaKnigth/GG-Blox/main/GG-Ui.luau",
-        "https://raw.githubusercontent.com/MegaKnigth/GG-Blox/refs/heads/main/GG-Ui.luau",
+        "https://gist.githubusercontent.com/MegaKnigth/1f76db511f729ffbc7c25f8be5d35d72/raw/feb66f85aa370736b907918b3c66bf2aea435f5b/GG-Ui.luau",
+        "https://gist.githubusercontent.com/MegaKnigth/1f76db511f729ffbc7c25f8be5d35d72/raw/feb66f85aa370736b907918b3c66bf2aea435f5b/GG-Ui.luau",
     }
     local src
     for _, url in ipairs(urls) do

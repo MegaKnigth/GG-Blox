@@ -35,7 +35,7 @@ end
 -- ════════════════════════════════════════
 --  CARREGAMENTO DA UI (MÉTODO DIRETO)
 -- ════════════════════════════════════════
-local UI_URL = "https://raw.githubusercontent.com/MegaKnigth/GG-Blox/refs/heads/main/GG-Ui.luau"
+local UI_URL = "https://gist.githubusercontent.com/MegaKnigth/1f76db511f729ffbc7c25f8be5d35d72/raw/feb66f85aa370736b907918b3c66bf2aea435f5b/GG-Ui.luau"
 
 -- Baixa e executa a UI (exatamente como no teste que funcionou)
 local uiSource = game:HttpGet(UI_URL)
