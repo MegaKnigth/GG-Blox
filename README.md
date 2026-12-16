@@ -33,6 +33,30 @@ Script único que substitui os anteriores. Corrige os quatro problemas relatados
 - **Voltar atrás nas ilhas:** um tween por vez com geração (tween cancelado não
   limpa o destino do novo) e `requestEntrance` no máximo uma vez por destino.
 
+### v2 — versão ampliada
+
+A versão atual (1193 linhas) mantém as quatro correções acima e acrescenta:
+
+- **9 abas / ~70 controles**: Farm, Raid & Boss, Frutas, Status & Haki, Mapa,
+  Player, ESP & PvP, Mais Sistemas e Segurança.
+- **Tabela de missões por nível** para Sea 1/2/3 (baseada em dados open source do
+  Lunyx Hub), bosses e ilhas de cada mar.
+- **Gerenciador de prioridade**: só um sistema de farm por vez, evitando que dois
+  loops disputem o mesmo alvo (causa de "não bater" e de voltar atrás).
+- **Movimento por meta fixa no Heartbeat**: sem tween reiniciado a cada frame.
+- **`queue_on_teleport`**: reaplica o script e as configurações após server hop.
+- **Server hop inteligente**: não pula no meio de raid nem com itens-chave
+  (God's Chalice, Fist of Darkness, Hellfire Torch) no inventário.
+- **Combate híbrido**: `SendHitsToServer` → `CombatFramework` → `RegisterAttack/Hit`
+  → `firetouchinterest`, cada etapa em `pcall`.
+- **Raio de simulação finito** configurável (padrão 1500) e `isnetworkowner`.
+- Sistemas extras: Auto Status (`AddPoint`), Auto Bounty, Bartilo/Citizen/Dojo,
+  Baú, coleta de frutas, Store Fruit, Sea Beast, raid, ESP, No Fog e Full Bright.
+
+Padrões estudados nas frentes de análise e pesquisa: BANANA.lua, REDZ.lua,
+Script-Teste.luau, Lunyx Hub (dados de quest), redz hub `tlredz/Scripts`,
+Midnight Hub e P_BountyHunter. Nenhum código da GG UI foi copiado para o repo.
+
 Anti-AFK com intervalo de 45s (não dispara em todo `Idled`). Sintaxe validada com
 `luaparse` (Lua 5.1).
 
